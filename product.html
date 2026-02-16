@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تفاصيل المنتج | JAM Style</title>
+    <style>
+        /* --- الأساسيات --- */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #f4f4f4; color: #333; }
+        .container { max-width: 1200px; margin: 50px auto; padding: 20px; background: white; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); display: flex; flex-wrap: wrap; gap: 40px; }
+        
+        /* --- الصور --- */
+        .product-images { flex: 1; min-width: 300px; display: flex; flex-direction: column; align-items: center; }
+        .main-img { width: 100%; max-width: 400px; border-radius: 10px; margin-bottom: 20px; object-fit: cover; border: 1px solid #ddd; transition: opacity 0.3s ease; }
+        .thumbnails { display: flex; gap: 10px; }
+        .thumbnails img { width: 80px; height: 80px; object-fit: cover; border-radius: 5px; cursor: pointer; border: 2px solid transparent; transition: 0.3s; }
+        .thumbnails img:hover, .thumbnails img.active { border-color: #333; transform: scale(1.05); }
+        
+        /* --- التفاصيل --- */
+        .product-info { flex: 1; min-width: 300px; }
+        h1 { margin-top: 0; }
+        .price { font-size: 24px; color: #e74c3c; font-weight: bold; margin-bottom: 20px; }
+        
+        /* --- الألوان --- */
+        .color-selector { margin-bottom: 20px; }
+        .colors-container { display: flex; gap: 15px; }
+        .color-option { width: 35px; height: 35px; border-radius: 50%; cursor: pointer; border: 2px solid #ddd; transition: all 0.3s ease; position: relative; }
+        .color-option.selected { border: 2px solid #333; transform: scale(1.15); box-shadow: 0 0 5px rgba(0,0,0,0.3); }
+        /* علامة صح على اللون المختار */
+        .color-option.selected::after { content: '✔'; position: absolute; top: -5px; right: -5px; background: #333; color: white; border-radius: 50%; width: 15px; height: 15px; font-size: 10px; display: flex; align-items: center; justify-content: center; }
+
+        .bg-beige { background-color: #e0c097; }
+        .bg-black { background-color: #000000; }
+        .bg-maroon { background-color: #800000; }
+
+        /* --- المقاس والكمية --- */
+        .size-selector { margin-bottom: 20px; }
+        .size-btn { padding: 10px 20px; border: 1px solid #ddd; background: white; cursor: pointer; margin-left: 10px; border-radius: 5px; transition: 0.3s; }
+        .size-btn:hover, .size-btn.selected { background-color: #333; color: white; border-color: #333; }
+        .quantity-selector { display: flex; align-items: center; margin-bottom: 20px; }
+        .qty-btn { width: 35px; height: 35px; background: #eee; border: none; cursor: pointer; font-size: 18px; border-radius: 5px; }
+        .qty-input { width: 50px; text-align: center; border: none; font-size: 18px; margin: 0 10px; }
+
+        /* --- الجدول والزر --- */
+        .size-chart { margin-bottom: 30px; background: #f9f9f9; padding: 15px; border-radius: 8px; border: 1px solid #eee; }
+        table { width: 100%; border-collapse: collapse; text-align: center; }
+        th, td { padding: 8px; border-bottom: 1px solid #ddd; font-size: 14px; }
+        th { background-color: #eee; }
+        .buy-btn { display: block; width: 100%; padding: 15px; background-color: #333; color: white; text-align: center; text-decoration: none; font-size: 18px; font-weight: bold; border-radius: 5px; border: none; cursor: pointer; transition: 0.3s; }
+        .buy-btn:hover { opacity: 0.9; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="product-images">
+        <img id="mainImage" src="hoodeis/وش بيج.jpeg" alt="Hoodie" class="main-img">
+        
+        <div class="thumbnails">
+            <img id="thumb-front" src="hoodeis/وش بيج.jpeg" onclick="changeMainImage(this)" class="active">
+            <img id="thumb-back" src="hoodeis/ضهر بيج.jpeg" onclick="changeMainImage(this)">
+        </div>
+    </div>
+
+    <div class="product-info">
+        <h1 id="productTitle">جار التحميل...</h1>
+        <div class="price">
+            <span id="displayPrice">--</span> جنيه 
+            <del id="displayOldPrice" style="color: grey; font-size: 18px;">--</del>
+        </div>
+        <p>هودي خامة ميلتون عالية الجودة، تصميم عصري ومريح.</p>
+
+        <div class="color-selector">
+            <h3>اختر اللون:</h3>
+            <div class="colors-container">
+                <div id="btn-beige" class="color-option bg-beige" onclick="userClickedColor('beige')" title="بيج"></div>
+                <div id="btn-black" class="color-option bg-black" onclick="userClickedColor('black')" title="أسود"></div>
+                <div id="btn-maroon" class="color-option bg-maroon" onclick="userClickedColor('maroon')" title="نبيتي"></div>
+            </div>
+        </div>
+
+        <div class="size-selector">
+            <h3>اختر المقاس:</h3>
+            <button class="size-btn" onclick="selectSize(this)">L</button>
+            <button class="size-btn" onclick="selectSize(this)">XL</button>
+            <button class="size-btn" onclick="selectSize(this)">2XL</button>
+        </div>
+
+        <div class="size-chart">
+            <h3>جدول المقاسات (cm):</h3>
+            <table>
+                <tr><th>المقاس</th><th>الطول</th><th>العرض</th><th>الكم</th></tr>
+                <tr><td>L</td><td>70</td><td>55</td><td>60</td></tr>
+                <tr><td>XL</td><td>72</td><td>58</td><td>62</td></tr>
+                <tr><td>2XL</td><td>75</td><td>62</td><td>64</td></tr>
+            </table>
+        </div>
+
+        <div class="quantity-selector">
+            <button class="qty-btn" onclick="updateQty(-1)">-</button>
+            <input type="text" id="qty" class="qty-input" value="1" readonly>
+            <button class="qty-btn" onclick="updateQty(1)">+</button>
+        </div>
+
+        <button id="buyBtn" class="buy-btn" onclick="addToCart()">إضافة للسلة / شراء الآن</button>
+    </div>
+</div>
+
+<script>
+    // 1. قاعدة بيانات المنتجات (العادية + المومي بكل ألوانه)
+    const productData = {
+        // === الموديلات العادية ===
+        beige: { 
+            name: "هودي بيج أوفر سايز", 
+            front: "hoodeis/وش بيج.jpeg", 
+            back: "hoodeis/ضهر بيج.jpeg", 
+            hex: "#cfa176", price: 500, oldPrice: 1000
+        },
+        black: { 
+            name: "هودي أسود أوفر سايز", 
+            front: "hoodeis/وش اسود.jpeg", 
+            back: "hoodeis/ضهر اسود.jpeg", 
+            hex: "#000000", price: 500, oldPrice: 1000
+        },
+        maroon: { 
+            name: "هودي نبيتي أوفر سايز", 
+            front: "hoodeis/وش نبيتي.jpeg", 
+            back: "hoodeis/ضهر نبيتي.jpeg", 
+            hex: "#800000", price: 500, oldPrice: 1000
+        },
+
+        // === موديلات المومي (Mummy) ===
+        // هنا حطيت الأسماء بناءً على النمط اللي انت شغال بيه
+        mummy_black: { 
+            name: "Mummy Hoodie - Black", 
+            front: "hoodeis/وش بني ادم جديد خلفية ساده اسود .jpeg", // الاسم الطويل اللي عندك
+            back: "hoodeis/ضهر لوجو اسود.jpeg", 
+            hex: "#000000", price: 550, oldPrice: 1100
+        },
+        mummy_beige: { 
+            name: "Mummy Hoodie - Beige", 
+            front: "hoodeis/وش لوجو fd[.jpeg", // توقعت الاسم ده
+            back: "hoodeis/ضهر لوجو بيج.jpeg", 
+            hex: "#cfa176", price: 550, oldPrice: 1100
+        },
+        mummy_maroon: { 
+            name: "Mummy Hoodie - Maroon", 
+            front: "hoodeis/وش لوجو نبيتي.jpeg", // توقعت الاسم ده
+            back: "hoodeis/ضهر لوجو نبيتي.jpeg", 
+            hex: "#800000", price: 550, oldPrice: 1100
+        }
+    };
+
+    // متغير بيحفظ احنا شغالين عادي ولا مومي
+    let currentModelGroup = 'standard'; 
+    let selectedColorKey = 'beige';
+    let selectedSize = null;
+    let currentPrice = 500;
+
+    // 2. أول ما الصفحة تفتح
+    window.onload = function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        let colorParam = urlParams.get('color');
+
+        // لو الرابط فيه كلمة mummy (سواء لوحدها أو مع لون)
+        if (colorParam === 'mummy' || (colorParam && colorParam.startsWith('mummy'))) {
+            currentModelGroup = 'mummy'; 
+            // لو mummy بس، ابدأ بالأسود
+            let startKey = (colorParam === 'mummy') ? 'mummy_black' : colorParam;
+            
+            // تأكد إن المفتاح موجود في الداتا
+            if(productData[startKey]) {
+                loadProduct(startKey);
+            } else {
+                // لو مش موجود، حمل الأسود كاحتياطي
+                loadProduct('mummy_black');
+            }
+        } 
+        // لو رابط عادي
+        else if (productData[colorParam]) {
+            currentModelGroup = 'standard';
+            loadProduct(colorParam);
+        } 
+        // لو مفيش أي حاجة، افتح البيج العادي
+        else {
+            currentModelGroup = 'standard';
+            loadProduct('beige');
+        }
+    };
+
+    // 3. لما تدوس على زرار لون
+    function userClickedColor(colorName) {
+        let targetKey = colorName;
+
+        // لو إحنا في "مود المومي"، زود البادئة mummy_
+        if (currentModelGroup === 'mummy') {
+            targetKey = 'mummy_' + colorName;
+        }
+
+        // لو الصورة موجودة، حملها. لو لأ، طلع رسالة (أو ممكن نخليه ميحملش وخلاص)
+        if (productData[targetKey]) {
+            loadProduct(targetKey);
+        } else {
+            console.log("Image not found for: " + targetKey);
+            alert("صورة اللون ده لسه بتتصور! 📸");
+        }
+    }
+
+    // 4. دالة التحميل والعرض
+    function loadProduct(key) {
+        selectedColorKey = key;
+        const data = productData[key];
+        currentPrice = data.price;
+
+        // تنشيط الزرار الصح
+        let baseColorName = key.replace('mummy_', '');
+        document.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
+        const btn = document.getElementById('btn-' + baseColorName);
+        if(btn) btn.classList.add('selected');
+
+        // تحديث الصور (الوش والضهر)
+        document.getElementById('mainImage').src = data.front;
+        document.getElementById('thumb-front').src = data.front;
+        document.getElementById('thumb-back').src = data.back;
+        
+        // تحديث النصوص
+        document.getElementById('productTitle').innerText = data.name;
+        document.getElementById('displayPrice').innerText = data.price;
+        document.getElementById('displayOldPrice').innerText = data.oldPrice;
+        document.getElementById('buyBtn').style.backgroundColor = data.hex;
+
+        // تفعيل الصورة المصغرة الأولى
+        document.querySelectorAll('.thumbnails img').forEach(img => img.classList.remove('active'));
+        document.getElementById('thumb-front').classList.add('active');
+    }
+
+    // 5. تبديل الصورة (وش/ضهر)
+    function changeMainImage(thumbnail) {
+        document.getElementById('mainImage').src = thumbnail.src;
+        document.querySelectorAll('.thumbnails img').forEach(img => img.classList.remove('active'));
+        thumbnail.classList.add('active');
+    }
+
+    function selectSize(btn) {
+        document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedSize = btn.innerText;
+    }
+
+    function updateQty(change) {
+        let qtyInput = document.getElementById('qty');
+        let val = parseInt(qtyInput.value) + change;
+        if (val >= 1) qtyInput.value = val;
+    }
+
+    function addToCart() {
+        let qty = document.getElementById('qty').value;
+        if (!selectedSize) {
+            alert("⚠️ اختار المقاس الأول!");
+            return;
+        }
+
+        const orderDetails = {
+            name: productData[selectedColorKey].name,
+            color: selectedColorKey,
+            size: selectedSize,
+            qty: qty,
+            price: currentPrice
+        };
+
+        localStorage.setItem('cartOrder', JSON.stringify(orderDetails));
+        window.location.href = "checkout.html";
+    }
+</script>
+
+</body>
+</html>

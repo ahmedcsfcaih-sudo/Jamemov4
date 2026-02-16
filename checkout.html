@@ -1,0 +1,660 @@
+<!-- <!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إتمام الطلب - Test Mode</title>
+    <style>
+        /* --- تنسيقات عامة --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        /* --- الفورم (يمين) --- */
+        .form-section {
+            flex: 2;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            min-width: 300px;
+        }
+
+        /* --- الملخص (يسار) --- */
+        .order-summary {
+            flex: 1;
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            height: fit-content;
+            min-width: 250px;
+            border: 2px solid #e0c097; /* إطار لون بيج */
+        }
+
+        h2 { margin-top: 0; border-bottom: 2px solid #f4f4f4; padding-bottom: 10px; font-size: 22px; }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-family: inherit;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        input:focus, select:focus, textarea:focus { border-color: #333; outline: none; background-color: #fffdf9; }
+
+        .row { display: flex; gap: 10px; }
+        .row .form-group { flex: 1; }
+
+        /* --- تنسيق بنود الملخص --- */
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px dashed #eee;
+            font-size: 15px;
+        }
+        
+        .total-price {
+            font-size: 22px;
+            font-weight: bold;
+            color: #27ae60;
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 2px solid #eee;
+        }
+
+        /* --- زر التأكيد --- */
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: #333;
+            color: white;
+            border: none;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: 0.3s;
+        }
+        .submit-btn:hover { background-color: #555; transform: translateY(-2px); }
+
+        .debug-area {
+            margin-top: 20px;
+            padding: 10px;
+            background: #222;
+            color: #0f0;
+            font-family: monospace;
+            font-size: 12px;
+            border-radius: 5px;
+            display: none; /* مخفي لحد ما ندوس */
+            direction: ltr;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div class="form-section">
+        <h2>بيانات الشحن 🚚</h2>
+        <form id="orderForm" onsubmit="generateJSON(event)">
+            
+            <div class="row">
+                <div class="form-group">
+                    <label>الاسم الأول *</label>
+                    <input type="text" id="fName" required placeholder="">
+                </div>
+                <div class="form-group">
+                    <label>الاسم الأخير *</label>
+                    <input type="text" id="lName" required placeholder="">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>رقم التليفون *</label>
+                <input type="tel" id="phone" required placeholder="01xxxxxxxxx" pattern="[0-9]{11}">
+            </div>
+
+            <div class="form-group">
+                <label>المحافظة *</label>
+                <select id="governorate" required onchange="updateShipping()">
+                    <option value="" disabled selected>اختر المحافظة...</option>
+                    <option value="Cairo">القاهرة (50 ج.م)</option>
+                    <option value="Giza">الجيزة (50 ج.م)</option>
+                    <option value="Alex">الإسكندرية (60 ج.م)</option>
+                    <option value="Delta">مدن الدلتا (65 ج.م)</option>
+                    <option value="Upper">الصعيد (75 ج.م)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>العنوان بالتفصيل *</label>
+                <input type="text" id="address" required placeholder="الشارع - العمارة - الدور - الشقة">
+            </div>
+
+            <div class="form-group">
+                <label>ملاحظات (اختياري)</label>
+                <textarea id="notes" rows="2" placeholder="أي تعليمات خاصة..."></textarea>
+            </div>
+
+            <button type="submit" class="submit-btn">تأكيد الطلب (تجربة JSON)</button>
+        </form>
+
+        <div id="jsonOutput" class="debug-area"></div>
+    </div>
+
+    <div class="order-summary">
+        <h2>ملخص الطلب 🛒</h2>
+        
+        <div class="summary-item">
+            <span>المنتج:</span>
+            <strong id="summaryName">--</strong>
+        </div>
+        
+        <div class="summary-item">
+            <span>اللون:</span>
+            <strong id="summaryColor">--</strong>
+        </div>
+
+        <div class="summary-item">
+            <span>المقاس:</span>
+            <strong id="summarySize">--</strong>
+        </div>
+
+        <div class="summary-item">
+            <span>الكمية:</span>
+            <strong id="summaryQty">--</strong>
+        </div>
+
+        <div class="summary-item">
+            <span>سعر القطعة:</span>
+            <span>500 ج.م</span>
+        </div>
+
+        <div class="summary-item">
+            <span>الشحن:</span>
+            <span id="shippingCost">0 ج.م</span>
+        </div>
+
+        <div class="total-price">
+            <span>الإجمالي:</span>
+            <span id="summaryTotal">0 ج.م</span>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // متغيرات عامة
+    let productPrice = 500;
+    let shippingPrice = 0;
+    let orderDetails = {};
+
+    // 1. عند تحميل الصفحة: استدعاء البيانات من الذاكرة
+    window.onload = function() {
+        const storedOrder = localStorage.getItem('cartOrder');
+
+        // لو مفيش داتا (يعني فتح الصفحة مباشر من غير ما يختار منتج)
+        if (!storedOrder) {
+            alert("⚠️ السلة فارغة! سيتم تحويلك للصفحة الرئيسية.");
+            // window.location.href = "index.html"; // شيل الكومنت لما تخلص تست
+            return;
+        }
+
+        // تحويل النص لـ Object
+        orderDetails = JSON.parse(storedOrder);
+
+        // عرض البيانات في الملخص
+        document.getElementById('summaryName').innerText = orderDetails.name;
+        document.getElementById('summaryColor').innerText = translateColor(orderDetails.color);
+        document.getElementById('summarySize').innerText = orderDetails.size;
+        document.getElementById('summaryQty').innerText = orderDetails.qty;
+
+        // حساب مبدئي (من غير شحن لسه)
+        updateTotal();
+    };
+
+    // 2. تحديث السعر بناء على المحافظة
+    function updateShipping() {
+        const gov = document.getElementById('governorate').value;
+        
+        // أسعار شحن افتراضية للتجربة
+        if (gov === 'Cairo' || gov === 'Giza') shippingPrice = 50;
+        else if (gov === 'Alex') shippingPrice = 60;
+        else if (gov === 'Delta') shippingPrice = 65;
+        else shippingPrice = 75;
+
+        document.getElementById('shippingCost').innerText = shippingPrice + " ج.م";
+        updateTotal();
+    }
+
+    // حساب الإجمالي
+    function updateTotal() {
+        let qty = parseInt(orderDetails.qty) || 1;
+        let total = (productPrice * qty) + shippingPrice;
+        document.getElementById('summaryTotal').innerText = total + " ج.م";
+        return total;
+    }
+
+    // ترجمة الألوان للعربي
+    function translateColor(color) {
+        if(color === 'beige') return 'بيج';
+        if(color === 'black') return 'أسود';
+        if(color === 'maroon') return 'نبيتي';
+        return color;
+    }
+
+    // 3. الدالة الرئيسية: تجميع الداتا وتنزيل ملف JSON
+    function generateJSON(e) {
+        e.preventDefault(); // منع الصفحة من الريفريش
+
+        // تجميع بيانات العميل من الفورم
+        const customerData = {
+            firstName: document.getElementById('fName').value,
+            lastName: document.getElementById('lName').value,
+            phone: document.getElementById('phone').value,
+            governorate: document.getElementById('governorate').value,
+            address: document.getElementById('address').value,
+            notes: document.getElementById('notes').value
+        };
+
+        // تجميع تفاصيل الفاتورة
+        const finalInvoice = {
+            order_id: "ORD-" + Date.now(), // رقم أوردر عشوائي بالوقت
+            date: new Date().toLocaleString(),
+            customer: customerData,
+            items: [{
+                product_name: orderDetails.name,
+                color: orderDetails.color,
+                size: orderDetails.size,
+                quantity: orderDetails.qty,
+                unit_price: productPrice
+            }],
+            shipping_cost: shippingPrice,
+            total_amount: updateTotal()
+        };
+
+        // --- هنا الجزء الخاص بالـ Test (تنزيل ملف JSON) ---
+        
+        // 1. تحويل الاوبجيكت لنص
+        const jsonString = JSON.stringify(finalInvoice, null, 4);
+
+        // 2. عرض البيانات في الشاشة السوداء تحت (للمراجعة السريعة)
+        const debugArea = document.getElementById('jsonOutput');
+        debugArea.style.display = 'block';
+        debugArea.innerText = "تم إنشاء ملف الطلب بنجاح:\n" + jsonString;
+
+        // 3. تحميل الملف أوتوماتيك على جهازك
+        downloadJSON(jsonString, "Order_" + finalInvoice.order_id + ".json");
+
+        alert("✅ تم إنشاء الطلب وتنزيل ملف JSON بنجاح!\nراجع الملف في التنزيلات (Downloads).");
+    }
+
+    // دالة مساعدة لتنزيل الملف
+    function downloadJSON(content, fileName) {
+        const a = document.createElement("a");
+        const file = new Blob([content], {type: "application/json"});
+        a.href = URL.createObjectURL(file);
+        a.download = fileName;
+        a.click();
+    }
+</script>
+
+</body>
+</html> -->
+
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إتمام الطلب | JAM Style</title>
+    <style>
+        /* --- تنسيقات عامة --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        /* --- الفورم (يمين) --- */
+        .form-section {
+            flex: 2;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            min-width: 300px;
+        }
+
+        /* --- الملخص (يسار) --- */
+        .order-summary {
+            flex: 1;
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            height: fit-content;
+            min-width: 250px;
+            border: 2px solid #e0c097;
+        }
+
+        h2 { margin-top: 0; border-bottom: 2px solid #f4f4f4; padding-bottom: 10px; font-size: 22px; }
+
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-family: inherit;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        input:focus, select:focus, textarea:focus { border-color: #333; outline: none; background-color: #fffdf9; }
+
+        .row { display: flex; gap: 10px; }
+        .row .form-group { flex: 1; }
+
+        /* --- تنسيق بنود الملخص --- */
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px dashed #eee;
+            font-size: 15px;
+        }
+        
+        .total-price {
+            font-size: 22px;
+            font-weight: bold;
+            color: #27ae60;
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 2px solid #eee;
+        }
+
+        /* --- زر التأكيد --- */
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: #333;
+            color: white;
+            border: none;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: 0.3s;
+        }
+        .submit-btn:hover { background-color: #555; transform: translateY(-2px); }
+
+        .debug-area {
+            margin-top: 20px;
+            padding: 10px;
+            background: #222;
+            color: #0f0;
+            font-family: monospace;
+            font-size: 12px;
+            border-radius: 5px;
+            display: none;
+            direction: ltr;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div class="form-section">
+        <h2>بيانات الشحن 🚚</h2>
+        <form id="orderForm" onsubmit="generateJSON(event)">
+            
+            <div class="row">
+                <div class="form-group">
+                    <label>الاسم الأول *</label>
+                    <input type="text" id="fName" required placeholder="أحمد">
+                </div>
+                <div class="form-group">
+                    <label>الاسم الأخير *</label>
+                    <input type="text" id="lName" required placeholder="شريف">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>رقم التليفون *</label>
+                <input type="tel" id="phone" required placeholder="01xxxxxxxxx" pattern="[0-9]{11}">
+            </div>
+
+            <div class="form-group">
+                <label>المحافظة *</label>
+                <select id="governorate" required onchange="updateShipping()">
+                    <option value="" disabled selected>اختر المحافظة...</option>
+                    <option value="Cairo">القاهرة (50 ج.م)</option>
+                    <option value="Giza">الجيزة (50 ج.م)</option>
+                    <option value="Alex">الإسكندرية (60 ج.م)</option>
+                    <option value="Delta">مدن الدلتا (65 ج.م)</option>
+                    <option value="Upper">الصعيد (75 ج.م)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>العنوان بالتفصيل *</label>
+                <input type="text" id="address" required placeholder="الشارع - العمارة - الدور - الشقة">
+            </div>
+
+            <div class="form-group">
+                <label>ملاحظات (اختياري)</label>
+                <textarea id="notes" rows="2" placeholder="أي تعليمات خاصة..."></textarea>
+            </div>
+
+            <button type="submit" class="submit-btn">تأكيد الطلب (تنزيل الفاتورة)</button>
+        </form>
+
+        <div id="jsonOutput" class="debug-area"></div>
+    </div>
+
+    <div class="order-summary">
+        <h2>ملخص الطلب 🛒</h2>
+        
+        <div class="summary-item">
+            <span>المنتج:</span>
+            <strong id="summaryName">--</strong>
+        </div>
+        
+        <div class="summary-item">
+            <span>اللون:</span>
+            <strong id="summaryColor">--</strong>
+        </div>
+
+        <div class="summary-item">
+            <span>المقاس:</span>
+            <strong id="summarySize">--</strong>
+        </div>
+
+        <div class="summary-item">
+            <span>الكمية:</span>
+            <strong id="summaryQty">--</strong>
+        </div>
+
+        <div class="summary-item">
+            <span>سعر القطعة:</span>
+            <span id="unitPrice">--</span>
+        </div>
+
+        <div class="summary-item">
+            <span>الشحن:</span>
+            <span id="shippingCost">0 ج.م</span>
+        </div>
+
+        <div class="total-price">
+            <span>الإجمالي:</span>
+            <span id="summaryTotal">0 ج.م</span>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // متغيرات عامة
+    let productPrice = 500; // سعر افتراضي
+    let shippingPrice = 0;
+    let orderDetails = {};
+
+    // 1. عند تحميل الصفحة
+    window.onload = function() {
+        const storedOrder = localStorage.getItem('cartOrder');
+
+        // لو مفيش داتا
+        if (!storedOrder) {
+            alert("⚠️ السلة فارغة! سيتم تحويلك للصفحة الرئيسية.");
+            window.location.href = "index.html"; 
+            return;
+        }
+
+        // تحويل النص لـ Object
+        orderDetails = JSON.parse(storedOrder);
+
+        // ✅ التعديل المهم هنا: تحديث السعر بناءً على اللي جاي من صفحة المنتج
+        if (orderDetails.price) {
+            productPrice = parseInt(orderDetails.price); // هنا هياخد الـ 550 بتاعة المومي
+        }
+
+        // عرض البيانات في الملخص
+        document.getElementById('summaryName').innerText = orderDetails.name;
+        document.getElementById('summaryColor').innerText = translateColor(orderDetails.color);
+        document.getElementById('summarySize').innerText = orderDetails.size;
+        document.getElementById('summaryQty').innerText = orderDetails.qty;
+        
+        // عرض سعر القطعة الواحدة الصحيح
+        document.getElementById('unitPrice').innerText = productPrice + " ج.م";
+
+        // حساب مبدئي
+        updateTotal();
+    };
+
+    // 2. تحديث الشحن
+    function updateShipping() {
+        const gov = document.getElementById('governorate').value;
+        
+        if (gov === 'Cairo' || gov === 'Giza') shippingPrice = 50;
+        else if (gov === 'Alex') shippingPrice = 60;
+        else if (gov === 'Delta') shippingPrice = 65;
+        else shippingPrice = 75;
+
+        document.getElementById('shippingCost').innerText = shippingPrice + " ج.م";
+        updateTotal();
+    }
+
+    // حساب الإجمالي
+    function updateTotal() {
+        let qty = parseInt(orderDetails.qty) || 1;
+        let total = (productPrice * qty) + shippingPrice;
+        document.getElementById('summaryTotal').innerText = total + " ج.م";
+        return total;
+    }
+
+    // ترجمة الألوان للعربي (عشان تظهر شيك في الفاتورة)
+    function translateColor(colorKey) {
+        // لو اسم اللون فيه mummy_ بنشيلها ونترجم الباقي
+        let cleanColor = colorKey.replace('mummy_', '');
+
+        if(cleanColor === 'beige') return 'بيج';
+        if(cleanColor === 'black') return 'أسود';
+        if(cleanColor === 'maroon') return 'نبيتي';
+        return cleanColor;
+    }
+
+    // 3. الدالة الرئيسية: تجميع الداتا وتنزيل ملف JSON
+    function generateJSON(e) {
+        e.preventDefault();
+
+        const customerData = {
+            firstName: document.getElementById('fName').value,
+            lastName: document.getElementById('lName').value,
+            phone: document.getElementById('phone').value,
+            governorate: document.getElementById('governorate').value,
+            address: document.getElementById('address').value,
+            notes: document.getElementById('notes').value
+        };
+
+        const finalInvoice = {
+            order_id: "ORD-" + Date.now(),
+            date: new Date().toLocaleString(),
+            customer: customerData,
+            items: [{
+                product_name: orderDetails.name,
+                color: translateColor(orderDetails.color), // نبعت اللون مترجم
+                size: orderDetails.size,
+                quantity: orderDetails.qty,
+                unit_price: productPrice, // السعر الصحيح (550)
+                total_item_price: productPrice * orderDetails.qty
+            }],
+            shipping_cost: shippingPrice,
+            total_amount: updateTotal()
+        };
+
+        // تنزيل الملف
+        const jsonString = JSON.stringify(finalInvoice, null, 4);
+        const debugArea = document.getElementById('jsonOutput');
+        debugArea.style.display = 'block';
+        debugArea.innerText = "تم إنشاء ملف الطلب بنجاح:\n" + jsonString;
+
+        downloadJSON(jsonString, "Order_" + finalInvoice.order_id + ".json");
+        alert("✅ تم إنشاء الطلب وتنزيل الفاتورة بنجاح!");
+    }
+
+    function downloadJSON(content, fileName) {
+        const a = document.createElement("a");
+        const file = new Blob([content], {type: "application/json"});
+        a.href = URL.createObjectURL(file);
+        a.download = fileName;
+        a.click();
+    }
+</script>
+
+</body>
+</html>
